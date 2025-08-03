@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste JWT</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .result { margin: 10px 0; padding: 10px; border-radius: 3px; }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .info { background-color: #d1ecf1; color: #0c5460; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+        pre { background-color: #f8f9fa; padding: 10px; border-radius: 3px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Teste JWT - Diagnóstico</h1>
+        
+        <div class="test-section">
+            <h3>1. Verificar Token no localStorage</h3>
+            <button onclick="checkToken()">Verificar Token</button>
+            <button onclick="clearStorage()">Limpar localStorage</button>
+            <div id="tokenResult"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>2. Teste de Login</h3>
+            <button onclick="testLogin()">Testar Login</button>
+            <div id="loginResult"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>3. Teste JWT no Backend</h3>
+            <button onclick="testJWT()">Testar JWT</button>
+            <div id="jwtResult"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>4. Teste Dashboard Stats</h3>
+            <button onclick="testDashboard()">Testar Dashboard</button>
+            <div id="dashboardResult"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>5. Logs do Console</h3>
+            <div id="logs"></div>
+        </div>
+    </div>
+
+    <script>
+        function log(message, type = 'info') {
+            const logsDiv = document.getElementById('logs');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.className = `result ${type}`;
+            logEntry.innerHTML = `<strong>[${timestamp}]</strong> ${message}`;
+            logsDiv.appendChild(logEntry);
+            console.log(`[${timestamp}] ${message}`);
+        }
+
+        function checkToken() {
+            const token = localStorage.getItem('access_token');
+            const resultDiv = document.getElementById('tokenResult');
+            
+            if (token) {
+                resultDiv.innerHTML = `
+                    <div class="result success">
+                        <strong>✅ Token encontrado!</strong><br>
+                        <strong>Token:</strong> ${token.substring(0, 50)}...<br>
+                        <strong>Tamanho:</strong> ${token.length} caracteres
+                    </div>
+                `;
+                log('Token encontrado no localStorage', 'success');
+            } else {
+                resultDiv.innerHTML = `
+                    <div class="result error">
+                        <strong>❌ Nenhum token encontrado!</strong><br>
+                        Chave: 'access_token'
+                    </div>
+                `;
+                log('Nenhum token encontrado no localStorage', 'error');
+            }
+        }
+
+        async function testJWT() {
+            const token = localStorage.getItem('access_token');
+            const resultDiv = document.getElementById('jwtResult');
+            
+            if (!token) {
+                resultDiv.innerHTML = '<div class="result error">❌ Nenhum token disponível para teste</div>';
+                return;
+            }
+
+            try {
+                log('Iniciando teste JWT...', 'info');
+                
+                                 const response = await fetch('http://localhost:5000/api/dashboard/test', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="result success">
+                            <strong>✅ JWT funcionando!</strong><br>
+                            <strong>Status:</strong> ${response.status}<br>
+                            <strong>Usuário:</strong> ${data.user.username}<br>
+                            <strong>ID:</strong> ${data.user.id}
+                        </div>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                    log('JWT teste: SUCESSO', 'success');
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="result error">
+                            <strong>❌ JWT falhou!</strong><br>
+                            <strong>Status:</strong> ${response.status}<br>
+                            <strong>Erro:</strong> ${data.error || 'Erro desconhecido'}
+                        </div>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                    log(`JWT teste: FALHA - ${response.status}`, 'error');
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="result error">
+                        <strong>❌ Erro de conexão!</strong><br>
+                        <strong>Erro:</strong> ${error.message}
+                    </div>
+                `;
+                log(`Erro de conexão: ${error.message}`, 'error');
+            }
+        }
+
+        async function testDashboard() {
+            const token = localStorage.getItem('access_token');
+            const resultDiv = document.getElementById('dashboardResult');
+            
+            if (!token) {
+                resultDiv.innerHTML = '<div class="result error">❌ Nenhum token disponível para teste</div>';
+                return;
+            }
+
+            try {
+                log('Iniciando teste Dashboard...', 'info');
+                
+                                 const response = await fetch('http://localhost:5000/api/dashboard/stats', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="result success">
+                            <strong>✅ Dashboard funcionando!</strong><br>
+                            <strong>Status:</strong> ${response.status}<br>
+                            <strong>Total Ocorrências:</strong> ${data.stats.total_ocorrencias}<br>
+                            <strong>Total Rondas:</strong> ${data.stats.total_rondas}
+                        </div>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                    log('Dashboard teste: SUCESSO', 'success');
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="result error">
+                            <strong>❌ Dashboard falhou!</strong><br>
+                            <strong>Status:</strong> ${response.status}<br>
+                            <strong>Erro:</strong> ${data.error || 'Erro desconhecido'}
+                        </div>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                    log(`Dashboard teste: FALHA - ${response.status}`, 'error');
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="result error">
+                        <strong>❌ Erro de conexão!</strong><br>
+                        <strong>Erro:</strong> ${error.message}
+                    </div>
+                `;
+                log(`Erro de conexão: ${error.message}`, 'error');
+            }
+        }
+
+        function clearStorage() {
+            localStorage.clear();
+            document.getElementById('tokenResult').innerHTML = '<div class="result info">localStorage limpo.</div>';
+            log('localStorage limpo.', 'info');
+        }
+
+        async function testLogin() {
+            const resultDiv = document.getElementById('loginResult');
+            resultDiv.innerHTML = '<div class="result info">Iniciando teste de login...</div>';
+            log('Iniciando teste de login...', 'info');
+
+            try {
+                                 const response = await fetch('http://localhost:5000/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                                         body: JSON.stringify({
+                         email: 'luisroyo25@gmail.com',
+                         password: 'edu123cs'
+                     })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    localStorage.setItem('access_token', data.access_token);
+                    resultDiv.innerHTML = `
+                        <div class="result success">
+                            <strong>✅ Login bem-sucedido!</strong><br>
+                            <strong>Token:</strong> ${data.access_token.substring(0, 50)}...<br>
+                            <strong>Tamanho:</strong> ${data.access_token.length} caracteres
+                        </div>
+                    `;
+                    log('Login teste: SUCESSO', 'success');
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="result error">
+                            <strong>❌ Login falhou!</strong><br>
+                            <strong>Status:</strong> ${response.status}<br>
+                            <strong>Erro:</strong> ${data.error || 'Erro desconhecido'}
+                        </div>
+                    `;
+                    log(`Login teste: FALHA - ${response.status}`, 'error');
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="result error">
+                        <strong>❌ Erro de conexão!</strong><br>
+                        <strong>Erro:</strong> ${error.message}
+                    </div>
+                `;
+                log(`Erro de conexão: ${error.message}`, 'error');
+            }
+        }
+
+        // Auto-executar verificação de token ao carregar
+        window.onload = function() {
+            log('Página carregada - iniciando diagnóstico...', 'info');
+            checkToken();
+        };
+    </script>
+</body>
+</html> 
