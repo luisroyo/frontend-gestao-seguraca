@@ -48,11 +48,9 @@ const DashboardPage: React.FC = () => {
 
     const getStatusColor = (status: string) => {
         switch (status?.toLowerCase()) {
-            case 'finalizada': return 'success';
+            case 'concluída': return 'success';
             case 'em andamento': return 'warning';
             case 'registrada': return 'info';
-            case 'pendente': return 'info';
-            case 'cancelada': return 'error';
             default: return 'default';
         }
     };
@@ -379,7 +377,7 @@ const DashboardPage: React.FC = () => {
                                                                     {ronda.total_rondas} rondas realizadas
                                                                 </Typography>
                                                             </Box>
-                                                        </Stack>
+                                                        </Box>
                                                     }
                                                 />
                                             </ListItem>

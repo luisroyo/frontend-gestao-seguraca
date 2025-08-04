@@ -12,18 +12,40 @@ interface AuthState {
   error: string | null;
 }
 
-const initialState: AuthState = {
-  user: null,
-  token: localStorage.getItem('access_token'),
-  isAuthenticated: false, // Não considerar autenticado apenas por ter token
-  loading: false,
-  error: null,
+// Função para verificar se há dados válidos no localStorage
+const getInitialAuthState = (): AuthState => {
+  const token = localStorage.getItem('access_token');
+  const userStr = localStorage.getItem('user');
+
+  let user = null;
+  if (userStr) {
+    try {
+      user = JSON.parse(userStr);
+    } catch (error) {
+      console.error('Erro ao parsear usuário do localStorage:', error);
+      localStorage.removeItem('user');
+    }
+  }
+
+  // Só considerar autenticado se tiver tanto token quanto usuário
+  const isAuthenticated = !!(token && user);
+
+  console.log('AuthSlice - Estado inicial:', {
+    hasToken: !!token,
+    hasUser: !!user,
+    isAuthenticated
+  });
+
+  return {
+    user,
+    token,
+    isAuthenticated,
+    loading: false,
+    error: null,
+  };
 };
 
-console.log('AuthSlice - Estado inicial:', {
-  hasToken: !!localStorage.getItem('access_token'),
-  isAuthenticated: false
-});
+const initialState: AuthState = getInitialAuthState();
 
 // Thunks assíncronos
 export const login = createAsyncThunk(

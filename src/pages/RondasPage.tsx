@@ -41,7 +41,7 @@ import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import LoadingSpinner from '../components/LoadingSpinner';
-import { rondaService } from '../services/api';
+import { rondaService, condominioService, userService } from '../services/api';
 import type { Ronda } from '../types';
 
 interface RondaListResponse {
@@ -99,18 +99,21 @@ const RondasPage: React.FC = () => {
 
   const loadFilterData = async () => {
     try {
-      // Aqui você carregaria os dados dos filtros do backend
-      // Por enquanto, usando dados mock
-      setCondominios([
-        { id: 1, nome: 'Residencial Primavera' },
-        { id: 2, nome: 'Condomínio Solar' },
-        { id: 3, nome: 'Vila das Flores' }
+      // Carregar dados dos filtros do backend
+      const [condominiosData, usersData] = await Promise.all([
+        condominioService.list(),
+        userService.list()
       ]);
-      setSupervisors([
-        { id: 1, username: 'João Silva' },
-        { id: 2, username: 'Maria Santos' },
-        { id: 3, username: 'Pedro Costa' }
-      ]);
+
+      // Ajustar para a estrutura correta retornada pelas APIs
+      const condominios = Array.isArray(condominiosData) ? condominiosData : ((condominiosData as any)?.condominios || []);
+      const users = Array.isArray(usersData) ? usersData : ((usersData as any)?.users || []);
+
+      setCondominios(condominios);
+      // Filtro apenas por supervisores reais
+      const supervisores = users.filter((user: any) => user.is_supervisor === true);
+
+      setSupervisors(supervisores);
     } catch (error) {
       console.error('Erro ao carregar dados dos filtros:', error);
     }
@@ -120,7 +123,7 @@ const RondasPage: React.FC = () => {
     try {
       setLoading(true);
       setError(null);
-      
+
       const response = await rondaService.list(filters);
       setRondas(response.rondas || []);
       setPagination(response.pagination || {
@@ -180,7 +183,7 @@ const RondasPage: React.FC = () => {
       {/* Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexWrap: 'wrap', gap: 2 }}>
         <Box>
-          <Typography variant="h4" component="h1" sx={{ 
+          <Typography variant="h4" component="h1" sx={{
             fontWeight: 600,
             background: `linear-gradient(45deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
             backgroundClip: 'text',
@@ -222,7 +225,7 @@ const RondasPage: React.FC = () => {
               </Typography>
             </Box>
           }
-          sx={{ 
+          sx={{
             backgroundColor: alpha(theme.palette.primary.main, 0.05),
             borderBottom: `1px solid ${theme.palette.divider}`
           }}
@@ -369,7 +372,7 @@ const RondasPage: React.FC = () => {
                           <IconButton
                             color="info"
                             onClick={() => navigate(`/rondas/${ronda.id}`)}
-                            sx={{ 
+                            sx={{
                               backgroundColor: alpha(theme.palette.info.main, 0.1),
                               '&:hover': { backgroundColor: alpha(theme.palette.info.main, 0.2) }
                             }}
@@ -381,7 +384,7 @@ const RondasPage: React.FC = () => {
                           <IconButton
                             color="warning"
                             onClick={() => navigate(`/rondas/${ronda.id}/editar`)}
-                            sx={{ 
+                            sx={{
                               backgroundColor: alpha(theme.palette.warning.main, 0.1),
                               '&:hover': { backgroundColor: alpha(theme.palette.warning.main, 0.2) }
                             }}
@@ -397,7 +400,7 @@ const RondasPage: React.FC = () => {
                                 // Implementar exclusão
                               }
                             }}
-                            sx={{ 
+                            sx={{
                               backgroundColor: alpha(theme.palette.error.main, 0.1),
                               '&:hover': { backgroundColor: alpha(theme.palette.error.main, 0.2) }
                             }}

@@ -16,11 +16,11 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     console.log('ProtectedRoute - Estado atual:', { isAuthenticated, loading, user: !!user, error, hasToken: !!token });
 
     // Se tem token mas não está autenticado, tentar carregar perfil
-    if (token && !isAuthenticated && !user) {
+    if (token && !isAuthenticated && !user && !loading) {
       console.log('Token encontrado, carregando perfil do usuário...');
       dispatch(getProfile());
     }
-  }, [dispatch, isAuthenticated, user, token]);
+  }, [dispatch, isAuthenticated, user, token, loading]);
 
   // Se está carregando, mostrar loading
   if (loading) {
@@ -41,6 +41,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   // Se não tem token ou não está autenticado, redirecionar para login
   if (!token || !isAuthenticated) {
     console.log('ProtectedRoute - Não autenticado, redirecionando para login');
+    console.log('Token:', !!token, 'isAuthenticated:', isAuthenticated, 'user:', !!user);
     return <Navigate to="/login" replace />;
   }
 

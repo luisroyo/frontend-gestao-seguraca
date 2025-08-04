@@ -65,25 +65,33 @@ export interface RecentRonda {
 // Tipos de ocorrência
 export interface Ocorrencia {
   id: number;
-  relatorio_final: string;
+  tipo: string; // Nome do tipo
+  condominio: string; // Nome do condomínio
   data_hora_ocorrencia: string;
-  turno?: string;
+  descricao: string; // relatorio_final
   status: string;
-  endereco_especifico?: string;
+  endereco: string; // endereco_especifico
+  turno?: string;
   data_criacao: string;
-  data_modificacao?: string;
-  condominio_id?: number;
-  ocorrencia_tipo_id: number;
+  registrado_por: string; // Nome do usuário que registrou
+  supervisor: string; // Nome do supervisor
   registrado_por_user_id: number;
   supervisor_id?: number;
-  
-  // Relacionamentos
-  condominio?: Condominio;
-  tipo?: OcorrenciaTipo;
-  registrado_por?: User;
-  supervisor?: User;
-  orgaos_acionados?: OrgaoPublico[];
-  colaboradores_envolvidos?: Colaborador[];
+  ocorrencia_tipo_id?: number;
+  condominio_id?: number;
+
+  // Campos adicionais para detalhes completos
+  relatorio_final?: string;
+  endereco_especifico?: string;
+  data_modificacao?: string;
+
+  // Relacionamentos (quando disponíveis)
+  condominio_obj?: Condominio;
+  tipo_obj?: OcorrenciaTipo;
+  registrado_por_obj?: User;
+  supervisor_obj?: User;
+  orgaos_publicos?: string[]; // Nomes dos órgãos
+  colaboradores?: string[]; // Nomes dos colaboradores
 }
 
 export interface OcorrenciaForm {
@@ -102,9 +110,9 @@ export interface OcorrenciaForm {
 export interface OcorrenciaFilters {
   data_inicio?: string;
   data_fim?: string;
-  supervisor_id?: string;
-  condominio_id?: string;
-  tipo_id?: string;
+  supervisor_id?: number;
+  condominio_id?: number;
+  tipo_id?: number;
   status?: string;
   texto_relatorio?: string;
   page?: number;
@@ -129,7 +137,7 @@ export interface Ronda {
   ultimo_evento_log_dt?: string;
   duracao_total_rondas_minutos?: number;
   tipo?: string;
-  
+
   // Relacionamentos
   condominio?: Condominio;
   criador?: User;
@@ -190,8 +198,10 @@ export interface PaginationInfo {
 }
 
 export interface PaginatedResponse<T> {
-  items: T[];
+  ocorrencias: T[]; // Para ocorrências
+  items?: T[]; // Para outros tipos
   pagination: PaginationInfo;
+  filters?: any; // Filtros aplicados
 }
 
 // Tipos de API

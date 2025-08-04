@@ -18,8 +18,11 @@ import DashboardPage from './pages/DashboardPage';
 import AnalisadorPage from './pages/AnalisadorPage';
 import OcorrenciasPage from './pages/OcorrenciasPage';
 import OcorrenciaDetailsPage from './pages/OcorrenciaDetailsPage';
+import OcorrenciaEditPage from './pages/OcorrenciaEditPage';
 import RondasPage from './pages/RondasPage';
 import TestJwtPage from './pages/TestJwtPage';
+import TestApiPage from './pages/TestApiPage';
+import AuthDebugPage from './pages/AuthDebugPage';
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute';
 
 // Componente principal da aplicação
@@ -50,9 +53,12 @@ const AppContent: React.FC = () => {
             <Route path="dashboard" element={<DashboardPage />} />
             <Route path="analisador" element={<AnalisadorPage />} />
             <Route path="ocorrencias" element={<OcorrenciasPage />} />
+            <Route path="ocorrencias/:id/editar" element={<OcorrenciaEditPage />} />
             <Route path="ocorrencias/:id" element={<OcorrenciaDetailsPage />} />
             <Route path="rondas" element={<RondasPage />} />
             <Route path="test-jwt" element={<TestJwtPage />} />
+            <Route path="test-api" element={<TestApiPage />} />
+            <Route path="auth-debug" element={<AuthDebugPage />} />
           </Route>
 
           {/* Rota 404 */}

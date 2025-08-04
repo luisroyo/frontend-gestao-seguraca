@@ -7,6 +7,7 @@ import {
     Psychology as AnalisadorIcon,
     Report as OcorrenciasIcon,
     Security as RondasIcon,
+    BugReport as TestApiIcon,
     Logout
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
@@ -37,6 +38,7 @@ const Layout: React.FC = () => {
         { text: 'Analisador IA', icon: <AnalisadorIcon />, path: '/analisador' },
         { text: 'Ocorrências', icon: <OcorrenciasIcon />, path: '/ocorrencias' },
         { text: 'Rondas', icon: <RondasIcon />, path: '/rondas' },
+        { text: 'Teste API', icon: <TestApiIcon />, path: '/test-api' },
     ];
 
     const drawer = (

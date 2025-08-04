@@ -27,6 +27,7 @@ import {
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { ocorrenciaService, analisadorService } from '../services/api';
 
 const AnalisadorPage: React.FC = () => {
   const theme = useTheme();
@@ -45,11 +46,12 @@ const AnalisadorPage: React.FC = () => {
 
   const loadOcorrenciasPendentes = async () => {
     try {
-      // Aqui você carregaria a contagem de ocorrências pendentes do backend
-      // Por enquanto, usando valor mock
-      setOcorrenciasPendentes(3);
+      // Carregar contagem de ocorrências pendentes do backend
+      const response = await ocorrenciaService.list({ status: 'Registrada' });
+      setOcorrenciasPendentes(response.total || 0);
     } catch (error) {
       console.error('Erro ao carregar ocorrências pendentes:', error);
+      setOcorrenciasPendentes(0);
     }
   };
 
@@ -63,27 +65,12 @@ const AnalisadorPage: React.FC = () => {
       setLoading(true);
       setError(null);
 
-      // Aqui você faria a chamada para o backend processar o relatório com IA
-      // Por enquanto, simulando o processamento
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Chamada para o backend processar o relatório com IA
+      const response = await analisadorService.processarRelatorio({
+        relatorio: relatorioBruto
+      });
 
-      // Simulando resposta do backend
-      const relatorioProcessado = `RELATÓRIO CORRIGIDO E FORMATADO
-
-Data: ${new Date().toLocaleDateString('pt-BR')}
-Hora: ${new Date().toLocaleTimeString('pt-BR')}
-
-${relatorioBruto}
-
---- PROCESSADO COM IA ---
-Relatório corrigido automaticamente com melhorias na formatação, ortografia e estrutura.
-
-Observações:
-- Texto corrigido e formatado
-- Informações organizadas cronologicamente
-- Dados estruturados para melhor compreensão`;
-
-      setRelatorioCorrigido(relatorioProcessado);
+      setRelatorioCorrigido(response.relatorio_processado);
     } catch (error) {
       console.error('Erro ao processar relatório:', error);
       setError('Erro ao processar relatório. Tente novamente.');

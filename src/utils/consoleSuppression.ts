@@ -20,7 +20,9 @@ if (process.env.NODE_ENV === 'development') {
         // Suprimir warnings de HTML nesting (já corrigidos)
         if (typeof message === 'string' && (
             message.includes('cannot be a descendant of') ||
-            message.includes('will cause a hydration error')
+            message.includes('will cause a hydration error') ||
+            message.includes('<p> cannot contain a nested <div>') ||
+            message.includes('<div> cannot be a descendant of <p>')
         )) {
             return;
         }
@@ -34,7 +36,9 @@ if (process.env.NODE_ENV === 'development') {
         // Suprimir erros de HTML nesting (já corrigidos)
         if (typeof message === 'string' && (
             message.includes('cannot be a descendant of') ||
-            message.includes('will cause a hydration error')
+            message.includes('will cause a hydration error') ||
+            message.includes('<p> cannot contain a nested <div>') ||
+            message.includes('<div> cannot be a descendant of <p>')
         )) {
             return;
         }

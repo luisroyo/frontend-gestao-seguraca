@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug de Autenticação</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .warning {
+            background: #fff3e0;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .success {
+            background: #e8f5e8;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        button {
+            background: #ff4444;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #cc0000;
+        }
+        .secondary {
+            background: #2196f3;
+        }
+        .secondary:hover {
+            background: #1976d2;
+        }
+        pre {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Debug de Autenticação</h1>
+        
+        <div id="status"></div>
+        
+        <h2>📊 Estado Atual</h2>
+        <div id="currentState"></div>
+        
+        <h2>🛠️ Ações</h2>
+        <button onclick="clearAuth()">🗑️ Limpar Autenticação</button>
+        <button onclick="checkAuth()" class="secondary">🔄 Verificar Estado</button>
+        <button onclick="goToApp()" class="secondary">🚀 Ir para o App</button>
+        
+        <h2>📝 Logs</h2>
+        <div id="logs"></div>
+    </div>
+
+    <script>
+        function log(message) {
+            const logsDiv = document.getElementById('logs');
+            const timestamp = new Date().toLocaleTimeString();
+            logsDiv.innerHTML += `<div>[${timestamp}] ${message}</div>`;
+        }
+
+        function checkAuth() {
+            const token = localStorage.getItem('access_token');
+            const user = localStorage.getItem('user');
+            
+            let userObj = null;
+            if (user) {
+                try {
+                    userObj = JSON.parse(user);
+                } catch (e) {
+                    log('❌ Erro ao parsear usuário do localStorage');
+                }
+            }
+            
+            const statusDiv = document.getElementById('status');
+            const stateDiv = document.getElementById('currentState');
+            
+            const hasToken = !!token;
+            const hasUser = !!userObj;
+            const isAuthenticated = hasToken && hasUser;
+            
+            // Status
+            if (isAuthenticated) {
+                statusDiv.innerHTML = '<div class="success"><strong>✅ Usuário está autenticado!</strong> Por isso não está sendo redirecionado para o login.</div>';
+            } else if (hasToken && !hasUser) {
+                statusDiv.innerHTML = '<div class="warning"><strong>⚠️ Token encontrado mas sem usuário!</strong> Isso pode causar problemas de autenticação.</div>';
+            } else {
+                statusDiv.innerHTML = '<div class="info"><strong>ℹ️ Usuário não autenticado.</strong> Deve ser redirecionado para o login.</div>';
+            }
+            
+            // Estado detalhado
+            stateDiv.innerHTML = `
+                <div class="info">
+                    <h3>Dados do LocalStorage:</h3>
+                    <p><strong>Token:</strong> ${hasToken ? '✅ Presente' : '❌ Ausente'}</p>
+                    <p><strong>Usuário:</strong> ${hasUser ? '✅ Presente' : '❌ Ausente'}</p>
+                    <p><strong>Autenticado:</strong> ${isAuthenticated ? '✅ Sim' : '❌ Não'}</p>
+                </div>
+                ${token ? `<div class="info">
+                    <h3>Token (primeiros 20 chars):</h3>
+                    <pre>${token.substring(0, 20)}...</pre>
+                </div>` : ''}
+                ${userObj ? `<div class="info">
+                    <h3>Dados do Usuário:</h3>
+                    <pre>${JSON.stringify(userObj, null, 2)}</pre>
+                </div>` : ''}
+            `;
+            
+            log(`🔍 Verificação realizada - Token: ${hasToken}, User: ${hasUser}, Auth: ${isAuthenticated}`);
+        }
+
+        function clearAuth() {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('user');
+            log('🗑️ Dados de autenticação removidos do localStorage');
+            checkAuth();
+        }
+
+        function goToApp() {
+            window.location.href = 'http://localhost:5173/';
+        }
+
+        // Verificar estado inicial
+        checkAuth();
+        log('🚀 Página de debug carregada');
+    </script>
+</body>
+</html> 

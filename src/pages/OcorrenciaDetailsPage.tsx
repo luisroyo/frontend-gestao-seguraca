@@ -12,14 +12,13 @@ import {
   List,
   ListItem,
   ListItemText,
-  Divider,
   Alert,
   Stack,
   useTheme,
   alpha,
-  Paper,
   IconButton,
-  Tooltip
+  Tooltip,
+  Snackbar
 } from '@mui/material';
 import {
   ArrowBack as ArrowBackIcon,
@@ -66,17 +65,17 @@ const OcorrenciaDetailsPage: React.FC = () => {
   };
 
   const handleCopyRelatorio = async () => {
-    if (!ocorrencia?.relatorio_final) return;
+    if (!ocorrencia?.descricao) return;
 
     try {
-      await navigator.clipboard.writeText(ocorrencia.relatorio_final);
+      await navigator.clipboard.writeText(ocorrencia.descricao);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (error) {
       console.error('Erro ao copiar:', error);
       // Fallback para navegadores mais antigos
       const textArea = document.createElement('textarea');
-      textArea.value = ocorrencia.relatorio_final;
+      textArea.value = ocorrencia.descricao;
       document.body.appendChild(textArea);
       textArea.select();
       document.execCommand('copy');
@@ -86,51 +85,55 @@ const OcorrenciaDetailsPage: React.FC = () => {
     }
   };
 
-  const handleAprovar = async () => {
-    if (!ocorrencia || !window.confirm('Confirmar aprovação desta ocorrência?')) return;
-    
-    try {
-      // Implementar aprovação
-      console.log('Aprovando ocorrência:', ocorrencia.id);
-      // await ocorrenciaService.aprovar(ocorrencia.id);
-      // Recarregar dados
-      await loadOcorrencia(ocorrencia.id);
-    } catch (error) {
-      console.error('Erro ao aprovar ocorrência:', error);
+  const handleAprovarOcorrencia = async () => {
+    if (!ocorrencia) return;
+
+    if (window.confirm('Confirmar aprovação desta ocorrência?')) {
+      try {
+        await ocorrenciaService.update(ocorrencia.id, { status: 'Aprovada' });
+        loadOcorrencia(ocorrencia.id);
+      } catch (error) {
+        console.error('Erro ao aprovar ocorrência:', error);
+        setError('Erro ao aprovar ocorrência. Tente novamente.');
+      }
     }
   };
 
-  const handleRejeitar = async () => {
-    if (!ocorrencia || !window.confirm('Confirmar rejeição desta ocorrência?')) return;
-    
-    try {
-      // Implementar rejeição
-      console.log('Rejeitando ocorrência:', ocorrencia.id);
-      // await ocorrenciaService.rejeitar(ocorrencia.id);
-      // Recarregar dados
-      await loadOcorrencia(ocorrencia.id);
-    } catch (error) {
-      console.error('Erro ao rejeitar ocorrência:', error);
+  const handleRejeitarOcorrencia = async () => {
+    if (!ocorrencia) return;
+
+    if (window.confirm('Confirmar rejeição desta ocorrência?')) {
+      try {
+        await ocorrenciaService.update(ocorrencia.id, { status: 'Rejeitada' });
+        loadOcorrencia(ocorrencia.id);
+      } catch (error) {
+        console.error('Erro ao rejeitar ocorrência:', error);
+        setError('Erro ao rejeitar ocorrência. Tente novamente.');
+      }
     }
   };
 
-  const handleDelete = async () => {
-    if (!ocorrencia || !window.confirm('Tem certeza que deseja excluir esta ocorrência? Esta ação não pode ser desfeita.')) return;
-    
-    try {
-      await ocorrenciaService.delete(ocorrencia.id);
-      navigate('/ocorrencias');
-    } catch (error) {
-      console.error('Erro ao excluir ocorrência:', error);
+  const handleDeletarOcorrencia = async () => {
+    if (!ocorrencia) return;
+
+    if (window.confirm('Tem certeza que deseja excluir esta ocorrência? Esta ação não pode ser desfeita.')) {
+      try {
+        await ocorrenciaService.delete(ocorrencia.id);
+        navigate('/ocorrencias');
+      } catch (error) {
+        console.error('Erro ao deletar ocorrência:', error);
+        setError('Erro ao deletar ocorrência. Tente novamente.');
+      }
     }
   };
 
   const getStatusColor = (status: string) => {
     switch (status?.toLowerCase()) {
+      case 'concluída': return 'success';
+      case 'em andamento': return 'warning';
+      case 'registrada': return 'info';
       case 'aprovada': return 'success';
-      case 'pendente': return 'warning';
       case 'rejeitada': return 'error';
-      case 'em análise': return 'info';
       default: return 'default';
     }
   };
@@ -144,7 +147,7 @@ const OcorrenciaDetailsPage: React.FC = () => {
   };
 
   if (loading) {
-    return <LoadingSpinner message="Carregando detalhes da ocorrência..." size="large" />;
+    return <LoadingSpinner message="Carregando ocorrência..." size="large" />;
   }
 
   if (error || !ocorrencia) {
@@ -167,34 +170,29 @@ const OcorrenciaDetailsPage: React.FC = () => {
   return (
     <Box sx={{ p: 3 }}>
       {/* Header */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexWrap: 'wrap', gap: 2 }}>
-        <Box>
-          <Typography variant="h4" component="h1" sx={{ 
-            fontWeight: 600,
-            background: `linear-gradient(45deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
-            backgroundClip: 'text',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent'
-          }}>
-            📄 Detalhes da Ocorrência #{ocorrencia.id}
-          </Typography>
-          <Typography variant="body1" color="text.secondary" sx={{ mt: 1 }}>
-            Detalhes completos da ocorrência oficial registrada
-          </Typography>
-        </Box>
-        <Stack direction="row" spacing={1}>
-          <Button
-            variant="outlined"
-            startIcon={<ArrowBackIcon />}
-            onClick={() => navigate('/ocorrencias')}
-          >
-            Voltar ao Histórico
-          </Button>
-        </Stack>
+      <Box sx={{ mb: 3 }}>
+        <Typography variant="h4" component="h1" sx={{
+          fontWeight: 600,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1,
+          mb: 1
+        }}>
+          📄 Detalhes da Ocorrência #{ocorrencia.id}
+        </Typography>
+        <Typography variant="body1" color="text.secondary">
+          Detalhes completos da ocorrência oficial registrada.
+        </Typography>
       </Box>
 
+      {error && (
+        <Alert severity="error" sx={{ mb: 3 }}>
+          {error}
+        </Alert>
+      )}
+
       {/* Card Principal */}
-      <Card sx={{ mb: 3, borderRadius: 3, boxShadow: theme.shadows[3] }}>
+      <Card sx={{ mb: 4, borderRadius: 3, boxShadow: theme.shadows[3] }}>
         <CardHeader
           title={
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -202,14 +200,15 @@ const OcorrenciaDetailsPage: React.FC = () => {
                 Resumo da Ocorrência
               </Typography>
               <Chip
-                label={ocorrencia.status || 'N/A'}
-                color={getStatusColor(ocorrencia.status || '') as any}
-                sx={{ borderRadius: 2, fontWeight: 600 }}
+                label={ocorrencia.status}
+                color={getStatusColor(ocorrencia.status) as any}
+                variant="filled"
+                sx={{ fontWeight: 600 }}
               />
             </Box>
           }
-          sx={{ 
-            backgroundColor: alpha(theme.palette.primary.main, 0.05),
+          sx={{
+            backgroundColor: alpha(theme.palette.background.default, 0.8),
             borderBottom: `1px solid ${theme.palette.divider}`
           }}
         />
@@ -217,50 +216,50 @@ const OcorrenciaDetailsPage: React.FC = () => {
           <Grid container spacing={4}>
             {/* Coluna Esquerda */}
             <Grid item xs={12} md={6}>
-              <List dense>
-                <ListItem sx={{ px: 0 }}>
+              <List sx={{ p: 0 }}>
+                <ListItem sx={{ px: 0, py: 1 }}>
                   <ListItemText
                     primary="ID da Ocorrência"
                     secondary={ocorrencia.id}
                     primaryTypographyProps={{ fontWeight: 600, color: 'text.primary' }}
                   />
                 </ListItem>
-                <ListItem sx={{ px: 0 }}>
+                <ListItem sx={{ px: 0, py: 1 }}>
                   <ListItemText
                     primary="Tipo"
-                    secondary={ocorrencia.tipo?.nome || 'N/A'}
+                    secondary={ocorrencia.tipo || 'N/A'}
                     primaryTypographyProps={{ fontWeight: 600, color: 'text.primary' }}
                   />
                 </ListItem>
-                <ListItem sx={{ px: 0 }}>
+                <ListItem sx={{ px: 0, py: 1 }}>
                   <ListItemText
                     primary="Data e Hora"
-                    secondary={formatDate(ocorrencia.data_hora_ocorrencia || '')}
+                    secondary={formatDate(ocorrencia.data_hora_ocorrencia)}
                     primaryTypographyProps={{ fontWeight: 600, color: 'text.primary' }}
                   />
                 </ListItem>
-                <ListItem sx={{ px: 0 }}>
+                <ListItem sx={{ px: 0, py: 1 }}>
                   <ListItemText
                     primary="Registrada por"
-                    secondary={ocorrencia.registrado_por?.username || 'N/A'}
+                    secondary={ocorrencia.registrado_por || 'N/A'}
                     primaryTypographyProps={{ fontWeight: 600, color: 'text.primary' }}
                   />
                 </ListItem>
-                <ListItem sx={{ px: 0 }}>
+                <ListItem sx={{ px: 0, py: 1 }}>
                   <ListItemText
                     primary="Supervisor"
-                    secondary={ocorrencia.supervisor?.username || 'N/A'}
+                    secondary={ocorrencia.supervisor || 'N/A'}
                     primaryTypographyProps={{ fontWeight: 600, color: 'text.primary' }}
                   />
                 </ListItem>
-                <ListItem sx={{ px: 0 }}>
+                <ListItem sx={{ px: 0, py: 1 }}>
                   <ListItemText
                     primary="Condomínio"
-                    secondary={ocorrencia.condominio?.nome || 'N/A'}
+                    secondary={ocorrencia.condominio || 'N/A'}
                     primaryTypographyProps={{ fontWeight: 600, color: 'text.primary' }}
                   />
                 </ListItem>
-                <ListItem sx={{ px: 0 }}>
+                <ListItem sx={{ px: 0, py: 1 }}>
                   <ListItemText
                     primary="Turno"
                     secondary={ocorrencia.turno || 'N/A'}
@@ -272,56 +271,59 @@ const OcorrenciaDetailsPage: React.FC = () => {
 
             {/* Coluna Direita */}
             <Grid item xs={12} md={6}>
-              <List dense>
-                <ListItem sx={{ px: 0 }}>
+              <List sx={{ p: 0 }}>
+                <ListItem sx={{ px: 0, py: 1 }}>
                   <ListItemText
                     primary="Endereço Específico"
-                    secondary={ocorrencia.endereco_especifico || 'Não informado'}
+                    secondary={ocorrencia.endereco || 'Não informado'}
                     primaryTypographyProps={{ fontWeight: 600, color: 'text.primary' }}
                   />
                 </ListItem>
-                <ListItem sx={{ px: 0 }}>
+                <ListItem sx={{ px: 0, py: 1 }}>
                   <ListItemText
                     primary="Órgãos Acionados"
                     secondary={
-                      ocorrencia.orgaos_acionados && ocorrencia.orgaos_acionados.length > 0 ? (
-                        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                          {ocorrencia.orgaos_acionados.map((orgao, index) => (
+                      ocorrencia.orgaos_publicos && ocorrencia.orgaos_publicos.length > 0 ? (
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.5 }}>
+                          {ocorrencia.orgaos_publicos.map((orgao, index) => (
                             <Chip
                               key={index}
-                              label={orgao.nome}
+                              label={orgao}
                               size="small"
                               color="info"
                               variant="outlined"
-                              sx={{ borderRadius: 2 }}
                             />
                           ))}
-                        </Stack>
+                        </Box>
                       ) : (
-                        'Nenhum'
+                        <Typography variant="body2" color="text.secondary">
+                          Nenhum
+                        </Typography>
                       )
                     }
                     primaryTypographyProps={{ fontWeight: 600, color: 'text.primary' }}
                   />
                 </ListItem>
-                <ListItem sx={{ px: 0 }}>
+                <ListItem sx={{ px: 0, py: 1 }}>
                   <ListItemText
                     primary="Colaboradores Envolvidos"
                     secondary={
-                      ocorrencia.colaboradores_envolvidos && ocorrencia.colaboradores_envolvidos.length > 0 ? (
-                        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                          {ocorrencia.colaboradores_envolvidos.map((colaborador, index) => (
+                      ocorrencia.colaboradores && ocorrencia.colaboradores.length > 0 ? (
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.5 }}>
+                          {ocorrencia.colaboradores.map((colaborador, index) => (
                             <Chip
                               key={index}
-                              label={colaborador.nome_completo}
+                              label={colaborador}
                               size="small"
                               variant="outlined"
-                              sx={{ borderRadius: 2 }}
+                              sx={{ backgroundColor: alpha(theme.palette.background.default, 0.8) }}
                             />
                           ))}
-                        </Stack>
+                        </Box>
                       ) : (
-                        'Nenhum'
+                        <Typography variant="body2" color="text.secondary">
+                          Nenhum
+                        </Typography>
                       )
                     }
                     primaryTypographyProps={{ fontWeight: 600, color: 'text.primary' }}
@@ -331,42 +333,44 @@ const OcorrenciaDetailsPage: React.FC = () => {
             </Grid>
           </Grid>
 
-          <Divider sx={{ my: 3 }} />
-
-          {/* Relatório Final */}
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-            <Typography variant="h6" fontWeight={600}>
-              Relatório Final Oficial
-            </Typography>
-            <Button
-              variant="outlined"
-              startIcon={copied ? <CheckIcon /> : <CopyIcon />}
-              onClick={handleCopyRelatorio}
-              color={copied ? 'success' : 'primary'}
-              size="small"
+          <Box sx={{ mt: 3, pt: 3, borderTop: `1px solid ${theme.palette.divider}` }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+              <Typography variant="h6" fontWeight={600}>
+                Relatório Final Oficial
+              </Typography>
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={copied ? <CheckIcon /> : <CopyIcon />}
+                onClick={handleCopyRelatorio}
+                sx={{ borderRadius: 2 }}
+              >
+                {copied ? 'Copiado!' : 'Copiar Relatório'}
+              </Button>
+            </Box>
+            <Box
+              component="pre"
+              sx={{
+                backgroundColor: alpha(theme.palette.background.default, 0.5),
+                p: 2,
+                borderRadius: 2,
+                border: `1px solid ${theme.palette.divider}`,
+                fontFamily: 'monospace',
+                fontSize: '0.875rem',
+                lineHeight: 1.5,
+                whiteSpace: 'pre-wrap',
+                wordBreak: 'break-word',
+                maxHeight: 400,
+                overflow: 'auto'
+              }}
             >
-              {copied ? 'Copiado!' : 'Copiar Relatório'}
-            </Button>
+              {ocorrencia.descricao || 'Nenhum relatório disponível'}
+            </Box>
           </Box>
-
-          <Paper
-            sx={{
-              p: 3,
-              backgroundColor: alpha(theme.palette.background.default, 0.5),
-              border: `1px solid ${theme.palette.divider}`,
-              borderRadius: 2,
-              fontFamily: 'monospace',
-              whiteSpace: 'pre-wrap',
-              maxHeight: 400,
-              overflow: 'auto'
-            }}
-          >
-            {ocorrencia.relatorio_final || 'Nenhum relatório disponível'}
-          </Paper>
         </CardContent>
       </Card>
 
-      {/* Ações */}
+      {/* Botões de Ação */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
         <Button
           variant="outlined"
@@ -377,19 +381,13 @@ const OcorrenciaDetailsPage: React.FC = () => {
         </Button>
 
         <Stack direction="row" spacing={2}>
-          {ocorrencia.status === 'Pendente' ? (
+          {ocorrencia.status === 'Registrada' ? (
             <>
               <Button
                 variant="contained"
                 color="success"
                 startIcon={<CheckCircleIcon />}
-                onClick={handleAprovar}
-                sx={{
-                  background: `linear-gradient(45deg, ${theme.palette.success.main}, ${theme.palette.success.dark})`,
-                  '&:hover': {
-                    background: `linear-gradient(45deg, ${theme.palette.success.dark}, ${theme.palette.success.main})`
-                  }
-                }}
+                onClick={handleAprovarOcorrencia}
               >
                 Aprovar Ocorrência
               </Button>
@@ -397,39 +395,42 @@ const OcorrenciaDetailsPage: React.FC = () => {
                 variant="contained"
                 color="error"
                 startIcon={<CancelIcon />}
-                onClick={handleRejeitar}
-                sx={{
-                  background: `linear-gradient(45deg, ${theme.palette.error.main}, ${theme.palette.error.dark})`,
-                  '&:hover': {
-                    background: `linear-gradient(45deg, ${theme.palette.error.dark}, ${theme.palette.error.main})`
-                  }
-                }}
+                onClick={handleRejeitarOcorrencia}
               >
                 Rejeitar Ocorrência
               </Button>
             </>
           ) : (
-            <>
-              <Button
-                variant="contained"
-                color="warning"
-                startIcon={<EditIcon />}
-                onClick={() => navigate(`/ocorrencias/${ocorrencia.id}/editar`)}
-              >
-                Editar Ocorrência
-              </Button>
-              <Button
-                variant="contained"
-                color="error"
-                startIcon={<DeleteIcon />}
-                onClick={handleDelete}
-              >
-                Excluir Ocorrência
-              </Button>
-            </>
+            <Button
+              variant="contained"
+              color="warning"
+              startIcon={<EditIcon />}
+              onClick={() => navigate(`/ocorrencias/${ocorrencia.id}/editar`)}
+            >
+              Editar Ocorrência
+            </Button>
           )}
+
+          {/* Botão de deletar apenas para admins */}
+          <Button
+            variant="contained"
+            color="error"
+            startIcon={<DeleteIcon />}
+            onClick={handleDeletarOcorrencia}
+          >
+            Excluir Ocorrência
+          </Button>
         </Stack>
       </Box>
+
+      {/* Snackbar para feedback de cópia */}
+      <Snackbar
+        open={copied}
+        autoHideDuration={2000}
+        onClose={() => setCopied(false)}
+        message="Relatório copiado para a área de transferência!"
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      />
     </Box>
   );
 };

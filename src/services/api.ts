@@ -395,6 +395,29 @@ export const orgaoPublicoService = {
   },
 };
 
+// Serviços de Usuários
+export const userService = {
+  // Listar usuários
+  list: async (): Promise<User[]> => {
+    try {
+      const response = await api.get<User[]>('/users/');
+      return handleApiResponse<User[]>(response);
+    } catch (error) {
+      throw handleApiError(error as AxiosError);
+    }
+  },
+
+  // Obter usuário por ID
+  getById: async (id: number): Promise<User> => {
+    try {
+      const response = await api.get<User>(`/users/${id}`);
+      return handleApiResponse<User>(response);
+    } catch (error) {
+      throw handleApiError(error as AxiosError);
+    }
+  },
+};
+
 // Serviços de Colaboradores
 export const colaboradorService = {
   // Listar colaboradores
