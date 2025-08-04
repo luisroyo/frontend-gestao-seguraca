@@ -53,6 +53,7 @@ const AppContent: React.FC = () => {
             <Route path="dashboard" element={<DashboardPage />} />
             <Route path="analisador" element={<AnalisadorPage />} />
             <Route path="ocorrencias" element={<OcorrenciasPage />} />
+            <Route path="ocorrencias/nova" element={<OcorrenciaEditPage />} />
             <Route path="ocorrencias/:id/editar" element={<OcorrenciaEditPage />} />
             <Route path="ocorrencias/:id" element={<OcorrenciaDetailsPage />} />
             <Route path="rondas" element={<RondasPage />} />

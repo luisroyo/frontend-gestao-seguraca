@@ -191,7 +191,30 @@ export const dashboardService = {
 
 // Serviços de Analisador
 export const analisadorService = {
-  // Processar relatório
+  // Analisar relatório com IA
+  analisarRelatorio: async (relatorioBruto: string): Promise<{
+    classificacao: string;
+    relatorio_processado: string;
+    dados_extraidos?: {
+      data_hora_ocorrencia?: string;
+      turno?: string;
+      endereco_especifico?: string;
+      condominio_id?: number;
+      ocorrencia_tipo_id?: number;
+      colaboradores_envolvidos?: number[];
+    };
+  }> => {
+    try {
+      const response = await api.post('/ocorrencias/analyze-report', {
+        relatorio_bruto: relatorioBruto
+      });
+      return handleApiResponse(response);
+    } catch (error) {
+      throw handleApiError(error as AxiosError);
+    }
+  },
+
+  // Processar relatório (mantido para compatibilidade)
   processarRelatorio: async (data: RelatorioRequest): Promise<RelatorioResponse> => {
     try {
       const response = await api.post<RelatorioResponse>('/main/processar-relatorio', data);

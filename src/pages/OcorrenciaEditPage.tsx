@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import {
   Box,
   Card,
@@ -44,6 +44,8 @@ const OcorrenciaEditPage: React.FC = () => {
   const theme = useTheme();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isNewOcorrencia = !id;
   const [ocorrencia, setOcorrencia] = useState<Ocorrencia | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -75,8 +77,132 @@ const OcorrenciaEditPage: React.FC = () => {
   useEffect(() => {
     if (id) {
       loadOcorrencia(parseInt(id));
+    } else {
+      // Nova ocorrência - verificar dados do analisador
+      const dadosAnalisador = location.state;
+
+      // Verificar localStorage para dados do analisador (padrão do template original)
+      const relatorioProcessado = localStorage.getItem('novoRelatorioProcessado');
+      const dadosExtraidosIA = localStorage.getItem('dadosExtraidosIA');
+
+      if (relatorioProcessado) {
+        console.log('Relatório processado encontrado no localStorage:', relatorioProcessado);
+        setRelatorioFinal({
+          relato: relatorioProcessado,
+          acoes_realizadas: '',
+          responsavel: ''
+        });
+
+        // Limpar localStorage após usar
+        localStorage.removeItem('novoRelatorioProcessado');
+      }
+
+      if (dadosExtraidosIA) {
+        try {
+          const dadosIA = JSON.parse(dadosExtraidosIA);
+          console.log('Dados extraídos pela IA:', dadosIA);
+
+          // Preencher formulário com dados extraídos pela IA
+          if (dadosIA.data_hora_ocorrencia) {
+            setFormData(prev => ({
+              ...prev,
+              data_hora_ocorrencia: dadosIA.data_hora_ocorrencia
+            }));
+          }
+
+          if (dadosIA.turno) {
+            setFormData(prev => ({
+              ...prev,
+              turno: dadosIA.turno
+            }));
+          }
+
+          if (dadosIA.endereco_especifico) {
+            setFormData(prev => ({
+              ...prev,
+              endereco: dadosIA.endereco_especifico
+            }));
+          }
+
+          if (dadosIA.condominio_id) {
+            setFormData(prev => ({
+              ...prev,
+              condominio_id: dadosIA.condominio_id.toString()
+            }));
+          }
+
+          if (dadosIA.ocorrencia_tipo_id) {
+            setFormData(prev => ({
+              ...prev,
+              tipo_id: dadosIA.ocorrencia_tipo_id.toString()
+            }));
+          }
+
+          if (dadosIA.colaboradores_envolvidos && Array.isArray(dadosIA.colaboradores_envolvidos)) {
+            setFormData(prev => ({
+              ...prev,
+              colaboradores: dadosIA.colaboradores_envolvidos.map((id: number) => id.toString())
+            }));
+          }
+
+          // Limpar localStorage após usar
+          localStorage.removeItem('dadosExtraidosIA');
+        } catch (error) {
+          console.error('Erro ao processar dados extraídos pela IA:', error);
+        }
+      }
+
+      // Também verificar dados passados via state (fallback)
+      if (dadosAnalisador) {
+        console.log('Dados recebidos via state:', dadosAnalisador);
+
+        if (dadosAnalisador.relatorio_final && !relatorioProcessado) {
+          setRelatorioFinal({
+            relato: dadosAnalisador.relatorio_final,
+            acoes_realizadas: '',
+            responsavel: ''
+          });
+        }
+
+        if (dadosAnalisador.data_hora_ocorrencia && !dadosExtraidosIA) {
+          setFormData(prev => ({
+            ...prev,
+            data_hora_ocorrencia: dadosAnalisador.data_hora_ocorrencia
+          }));
+        }
+
+        if (dadosAnalisador.turno) {
+          setFormData(prev => ({
+            ...prev,
+            turno: dadosAnalisador.turno
+          }));
+        }
+
+        if (dadosAnalisador.endereco_especifico) {
+          setFormData(prev => ({
+            ...prev,
+            endereco: dadosAnalisador.endereco_especifico
+          }));
+        }
+
+        if (dadosAnalisador.condominio_id) {
+          setFormData(prev => ({
+            ...prev,
+            condominio_id: dadosAnalisador.condominio_id.toString()
+          }));
+        }
+
+        if (dadosAnalisador.ocorrencia_tipo_id) {
+          setFormData(prev => ({
+            ...prev,
+            tipo_id: dadosAnalisador.ocorrencia_tipo_id.toString()
+          }));
+        }
+      }
+
+      setLoading(false);
     }
-  }, [id]);
+  }, [id, location.state]);
 
   useEffect(() => {
     loadFormData();
@@ -168,28 +294,34 @@ const OcorrenciaEditPage: React.FC = () => {
   };
 
   const handleSave = async () => {
-    if (!ocorrencia) return;
+    if (!isNewOcorrencia && !ocorrencia) return;
 
     try {
       setSaving(true);
       setError(null);
 
-      const updateData = {
+      const dadosOcorrencia = {
         condominio_id: formData.condominio_id ? parseInt(formData.condominio_id) : undefined,
         supervisor_id: formData.supervisor_id ? parseInt(formData.supervisor_id) : undefined,
         data_hora_ocorrencia: formData.data_hora_ocorrencia,
         turno: formData.turno,
         ocorrencia_tipo_id: formData.tipo_id ? parseInt(formData.tipo_id) : undefined,
-        status: formData.status,
+        status: formData.status || 'Registrada',
         endereco_especifico: formData.endereco,
         colaboradores: formData.colaboradores,
         orgaos_publicos: formData.orgaos_publicos,
-        relatorio_final: relatorioFinal.relato,
-        acoes_realizadas: relatorioFinal.acoes_realizadas
+        relatorio_final: relatorioFinal.relato
       };
 
-      await ocorrenciaService.update(ocorrencia.id, updateData);
-      navigate(`/ocorrencias/${ocorrencia.id}`);
+      if (isNewOcorrencia) {
+        // Criar nova ocorrência
+        const response = await ocorrenciaService.create(dadosOcorrencia);
+        navigate(`/ocorrencias/${response.ocorrencia_id}`);
+      } else {
+        // Atualizar ocorrência existente
+        await ocorrenciaService.update(ocorrencia!.id, dadosOcorrencia);
+        navigate(`/ocorrencias/${ocorrencia!.id}`);
+      }
     } catch (error) {
       console.error('Erro ao salvar ocorrência:', error);
       setError('Erro ao salvar ocorrência. Tente novamente.');
@@ -199,18 +331,36 @@ const OcorrenciaEditPage: React.FC = () => {
   };
 
   const handleCancel = () => {
-    navigate(`/ocorrencias/${id}`);
+    navigate(isNewOcorrencia ? '/ocorrencias' : `/ocorrencias/${id}`);
   };
 
   if (loading) {
     return <LoadingSpinner message="Carregando ocorrência..." size="large" />;
   }
 
-  if (error || !ocorrencia) {
+  if (error) {
     return (
       <Box sx={{ p: 3 }}>
         <Alert severity="error" sx={{ mb: 3 }}>
-          {error || 'Ocorrência não encontrada'}
+          {error}
+        </Alert>
+        <Button
+          variant="outlined"
+          startIcon={<ArrowBackIcon />}
+          onClick={() => navigate('/ocorrencias')}
+        >
+          Voltar ao Histórico
+        </Button>
+      </Box>
+    );
+  }
+
+  // Para edição, verificar se a ocorrência foi carregada
+  if (!isNewOcorrencia && !ocorrencia) {
+    return (
+      <Box sx={{ p: 3 }}>
+        <Alert severity="error" sx={{ mb: 3 }}>
+          Ocorrência não encontrada
         </Alert>
         <Button
           variant="outlined"
@@ -229,15 +379,15 @@ const OcorrenciaEditPage: React.FC = () => {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Box>
           <Typography variant="h4" component="h1" sx={{ fontWeight: 600, color: theme.palette.primary.main }}>
-            Editar Ocorrência #{ocorrencia.id}
+            {isNewOcorrencia ? 'Nova Ocorrência' : `Editar Ocorrência #${ocorrencia?.id}`}
           </Typography>
         </Box>
         <Button
           variant="outlined"
           startIcon={<ArrowBackIcon />}
-          onClick={() => navigate(`/ocorrencias/${ocorrencia.id}`)}
+          onClick={() => navigate(isNewOcorrencia ? '/ocorrencias' : `/ocorrencias/${ocorrencia?.id}`)}
         >
-          Voltar aos Detalhes
+          {isNewOcorrencia ? 'Voltar ao Histórico' : 'Voltar aos Detalhes'}
         </Button>
       </Box>
 
